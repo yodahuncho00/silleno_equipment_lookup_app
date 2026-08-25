@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+
+# Portal Automation Data & Logs
+portal_chrome_data/
+portal_user_data/
+*.log
+Project portal recording.json
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Silleno Mechanical Equipment Lookup</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <div class="app-header">
+            <div class="header-main-content">
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="Silleno Logo" class="app-logo">
+                <div class="header-text">
+                    <h1>STATIC, ROTATING &amp; PACKAGED MECH. EQUIPMENT LOOKUP TOOL</h1>
+                    <p class="subtitle">Mechanical Equipment Specs, Assai Documents &amp; Milestone Tracking</p>
+                </div>
+                <div class="header-auth-box">
+                    <span class="auth-box-label">АВТОРИЗАЦИЯ:</span>
+                    <a href="https://assai.silleno.kz/AWSilleno/login.aweb" target="_blank" class="btn-auth-link" title="Войти в Assai Web">&#128273; Вход в Assai</a>
+                    <a href="http://project-portal.silleno.kz/SPC/anmelden.aspx?url=http%3a%2f%2fproject-portal.silleno.kz%2fSPC%2fdefault.aspx%3fxml%3dscmo%26page%3dM000" target="_blank" class="btn-auth-link" title="Войти в Project Portal">&#128273; Вход в Portal</a>
+                    <button type="button" id="btnQuickLogin" class="btn-quick-login" title="Открыть сразу обе страницы входа">&#9654; Оба сразу</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="search-section">
+            <div class="search-input-wrapper">
+                <label for="searchInput">Search:</label>
+                <input type="text" id="searchInput"
+                    placeholder="Enter Tag # (e.g. 31-AG-4352) or MR # (e.g. 4503-CD-MR-028T32)" autocomplete="off">
+                <button id="clearBtn" class="clear-btn hidden" title="Clear">&times;</button>
+                <button id="searchBtn" class="btn-primary">Search</button>
+                <button id="btnBrowseAllMrs" class="btn-browse-mrs"
+                    title="Browse Project: PE UNITS, LAO AND UI&O">&#128193; PE UNITS, LAO AND UI&O</button>
+            </div>
+
+            <div class="example-chips">
+                <span class="chip-label">Samples:</span>
+                <button class="sample-chip" data-query="4503-CD-MR-028T32">MR: 4503-CD-MR-028T32</button>
+                <button class="sample-chip" data-query="31-AG-4352">Tag: 31-AG-4352</button>
+                <button class="sample-chip" data-query="86-TK-1501">Tag: 86-TK-1501</button>
+                <button class="sample-chip" data-query="4503-CJ-MR-058S42">MR: 4503-CJ-MR-058S42</button>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div>
+            <!-- Loading -->
+            <div id="loadingState" class="state-panel hidden">
+                <p>Searching equipment database...</p>
+            </div>
+
+            <!-- Welcome -->
+            <div id="welcomeState" class="state-panel">
+                <div class="welcome-card">
+                    <h2>Instant Equipment &amp; Material Requisition Lookup</h2>
+                    <p>Enter any Tag Number or Material Requisition Number to view full engineering dimensions, weights,
+                        unit assignments, Assai document links (PDFs), and Silleno Project Portal tracking.</p>
+                    <div class="login-prompt-box">
+                        <div class="login-prompt-text">
+                            <strong>&#128161; Авторизация в сервисах:</strong> Если сессии еще не открыты, выполните вход в 
+                            <a href="https://assai.silleno.kz/AWSilleno/login.aweb" target="_blank" class="login-link">Assai Web</a> и 
+                            <a href="http://project-portal.silleno.kz/" target="_blank" class="login-link">Project Portal</a>.
+                        </div>
+                        <button type="button" id="btnWelcomeLogin" class="btn-inline-login">&#128273; Открыть страницы входа</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error / Not Found -->
+            <div id="errorState" class="state-panel hidden">
+                <div class="error-card">
+                    <h3 id="errorTitle">Equipment Not Found</h3>
+                    <p id="errorMessage"></p>
+                </div>
+            </div>
+
+            <!-- Project Directory View: PE UNITS, LAO AND UI&O -->
+            <div id="allMrsView" class="view-panel hidden">
+                <div class="view-header">
+                    <div>
+                        <span class="badge-category">PROJECT DIRECTORY</span>
+                        <h2>PE UNITS, LAO AND UI&O</h2>
+                    </div>
+                    <div class="mr-header-meta">
+                        <span id="allMrsCountBadge" class="meta-badge">117 MRs Total</span>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="filter-bar">
+                        <input type="text" id="allMrsFilterInput"
+                            placeholder="Filter MR number, equipment name or Unit..." class="filter-input">
+                    </div>
+                    <table class="tags-table">
+                        <thead>
+                            <tr>
+                                <th>MATERIAL REQUISITION</th>
+                                <th>SAMPLE EQUIPMENT / DESCRIPTION</th>
+                                <th>UNIT</th>
+                                <th>CA</th>
+                                <th>CONTAINED TAGS</th>
+                                <th>ACTION</th>
+                            </tr>
+                        </thead>
+                        <tbody id="allMrsTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- MR View: List of Tags -->
+            <div id="mrView" class="view-panel hidden">
+                <div class="view-header">
+                    <div class="mr-breadcrumb-box">
+                        <span class="badge-category" style="display:block; margin-bottom:2px;">MATERIAL
+                            REQUISITION</span>
+                        <div class="tag-path-line">
+                            <button id="mrBreadcrumbAllBtn" class="tree-mr-link"
+                                title="Back to PE UNITS, LAO AND UI&O">PE UNITS, LAO AND UI&O</button>
+                            <span class="path-slash">/</span>
+                            <h2 id="mrTitleNumber" style="display:inline; margin:0; font-size:18px;">4503-CD-MR-028T32
+                            </h2>
+                        </div>
+                    </div>
+                    <div class="mr-header-meta">
+                        <span id="mrTagCountBadge" class="meta-badge">8 Tags Contained</span>
+                        <button id="mrPortalBtn" class="btn-secondary" title="Open in Power BI">&#128202; Open in Power
+                            BI</button>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <table class="tags-table">
+                        <thead>
+                            <tr>
+                                <th>TAG NUMBER</th>
+                                <th>EQUIPMENT DESCRIPTION / NAME</th>
+                                <th>UNIT</th>
+                                <th>CA</th>
+                                <th>ACTION</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mrTagsTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tag Card View -->
+            <div id="tagCardView" class="view-panel hidden">
+                <div class="tag-card-header">
+                    <div class="tag-header-row">
+                        <div class="tag-header-left">
+                            <h2 id="tagNameHeader" class="tag-equipment-name">SLURRY FEED TANK AGITATOR</h2>
+                            <div class="tag-path-line">
+                                <button id="tagBreadcrumbAllBtn" class="tree-mr-link"
+                                    title="Back to PE UNITS, LAO AND UI&O">PE UNITS, LAO AND UI&O</button>
+                                <span class="path-slash">/</span>
+                                <button id="tagMrLinkBtn" class="tree-mr-link"
+                                    title="View all tags in this MR">4503-CD-MR-028T32</button>
+                                <span class="path-slash">/</span>
+                                <span id="tagNumberHeader" class="tag-number-text">31-AG-4352</span>
+                            </div>
+                        </div>
+                        <div class="tag-header-right">
+                            <span id="tagCaBadge" class="badge-ca">CA: 31</span>
+                            <span id="tagUnitBadge" class="badge-unit">UNIT: 3100</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tag-details-grid">
+                    <!-- Dimensions -->
+                    <div class="detail-card">
+                        <div class="card-header">
+                            <h3>Equipment Dimensions</h3>
+                        </div>
+                        <div class="dimensions-quad">
+                            <div class="dim-box">
+                                <span class="dim-label">Length</span>
+                                <span id="dimLength" class="dim-val">N/A</span>
+                            </div>
+                            <div class="dim-box">
+                                <span class="dim-label">Width</span>
+                                <span id="dimWidth" class="dim-val">N/A</span>
+                            </div>
+                            <div class="dim-box">
+                                <span class="dim-label">Height</span>
+                                <span id="dimHeight" class="dim-val">N/A</span>
+                            </div>
+                            <div class="dim-box">
+                                <span class="dim-label">Diameter</span>
+                                <span id="dimDiameter" class="dim-val">N/A</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Weights -->
+                    <div class="detail-card">
+                        <div class="card-header">
+                            <h3>Installation Weights</h3>
+                        </div>
+                        <div class="weights-wrapper">
+                            <div class="weight-row">
+                                <div>
+                                    <span class="weight-label">Unit Installation Weight (kg)</span><br>
+                                    <span class="weight-sub">Item weight without internals &amp; aux</span>
+                                </div>
+                                <span id="weightUnitVal" class="weight-badge">N/A</span>
+                            </div>
+                            <div class="weight-row">
+                                <div>
+                                    <span class="weight-label">Total Installation Weight (kg)</span><br>
+                                    <span class="weight-sub">Sum of item, internals &amp; aux</span>
+                                </div>
+                                <span id="weightTotalVal" class="weight-badge weight-highlight">N/A</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Documents & External Links: Direct Assai Pop-up Cards -->
+                <div class="actions-section">
+                    <div class="documents-card">
+                        <div class="flex-between">
+                            <div class="header-left">
+                                <h3>Assai Web Documents &amp; Publications</h3>
+                            </div>
+                        </div>
+
+                        <!-- Assai Action Cards Grid -->
+                        <div class="assai-launcher-grid">
+                            <!-- Card 1: Material Requisition Query -->
+                            <div class="assai-action-card">
+                                <div class="action-card-header">
+                                    <span class="subwindow-badge badge-mr">MATERIAL REQUISITION</span>
+                                    <button type="button" id="btnCopyMr" class="btn-mini"
+                                        title="Copy MR number">&#128203; Copy MR</button>
+                                </div>
+                                <div class="action-card-body">
+                                    <div class="query-display-label">Material Requisition:</div>
+                                    <div id="assaiMrQueryText" class="query-display-val">Loading...</div>
+                                </div>
+                                <div class="action-card-footer">
+                                    <button type="button" id="btnPopupMr" class="btn-assai-popup">&#10697; Open in Assai</button>
+                                    <a id="openMrTabBtn" href="#" target="_blank" class="btn-assai-tab" title="Open in new browser tab">&#8599; New Tab</a>
+                                    <a href="https://assai.silleno.kz/AWSilleno/login.aweb" target="_blank" class="card-login-hint" title="Открыть окно входа в Assai">&#128273; Вход в Assai</a>
+                                </div>
+                            </div>
+
+                            <!-- Card 2: Tag Query -->
+                            <div class="assai-action-card">
+                                <div class="action-card-header">
+                                    <span class="subwindow-badge badge-tag">DATASHEETS &amp; DRAWINGS</span>
+                                    <button type="button" id="btnCopyTag" class="btn-mini"
+                                        title="Copy Tag number">&#128203; Copy Tag</button>
+                                </div>
+                                <div class="action-card-body">
+                                    <div class="query-display-label">Equipment Tag:</div>
+                                    <div id="assaiTagQueryText" class="query-display-val">Loading...</div>
+                                </div>
+                                <div class="action-card-footer">
+                                    <button type="button" id="btnPopupTag" class="btn-assai-popup">&#10697; Open in Assai</button>
+                                    <a id="openTagTabBtn" href="#" target="_blank" class="btn-assai-tab" title="Open in new browser tab">&#8599; New Tab</a>
+                                    <a href="https://assai.silleno.kz/AWSilleno/login.aweb" target="_blank" class="card-login-hint" title="Открыть окно входа в Assai">&#128273; Вход в Assai</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Power BI Section -->
+                    <div class="portal-card">
+                        <div class="portal-content">
+                            <div class="portal-text">
+                                <h3>Статус поставки</h3>
+                                <p>Материалов и оборудования по проекту "ПЭ и ОЗХ"</p>
+                            </div>
+                            <div class="portal-actions">
+                                <button type="button" id="portalPbiBtn" class="btn-portal" title="Открыть отчет в Power BI">&#128202; Open in Power BI</button>
+                                <a href="http://project-portal.silleno.kz/SPC/anmelden.aspx?url=http%3a%2f%2fproject-portal.silleno.kz%2fSPC%2fdefault.aspx%3fxml%3dscmo%26page%3dM000" target="_blank" class="portal-auth-link" title="Авторизоваться на портале для Power BI">&#128273; Вход в Portal</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+
+</html>
